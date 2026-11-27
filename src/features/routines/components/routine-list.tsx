@@ -36,11 +36,11 @@ export function RoutineList() {
     return (
       <EmptyState
         icon={ClipboardListIcon}
-        title={t("Plan your first routine")}
-        description={t("Pick exercises and target sets once, then start the session in one tap at the gym.")}
+        title={t("Create your first plan")}
+        description={t("Choose exercises and target sets once, then start it with one tap at the gym.")}
         action={
           <Button asChild size="sm">
-            <Link to="/routines/new">{t("Browse plans")}</Link>
+            <Link to="/routines/new">{t("Create plan")}</Link>
           </Button>
         }
       />

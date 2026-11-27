@@ -17,12 +17,12 @@ function RoutinesPage() {
   return (
     <>
       <PageHeader
-        title={t("Routines")}
+        title={t("Plans")}
         eyebrow={t("Plan your training")}
         actions={
           <Button asChild>
             <Link to="/routines/new">
-              <PlusIcon aria-hidden />{" "}{t("Browse plans")}{" "}</Link>
+              <PlusIcon aria-hidden />{" "}{t("Create plan")}{" "}</Link>
           </Button>
         }
       />

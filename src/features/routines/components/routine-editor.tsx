@@ -2,7 +2,7 @@ import { t } from "@/lib/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, EllipsisIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { type Control, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ExercisePicker } from "@/features/exercises/components/exercise-picker";
 import { usePreferences } from "@/hooks/use-preferences";
 import { applyServerErrors } from "@/lib/form-errors";
@@ -41,6 +42,7 @@ export function RoutineEditor({ routine }: { routine?: Routine }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
 
   const form = useForm<RoutineFormInput, unknown, RoutineFormOutput>({
     resolver: zodResolver(routineFormSchemaFor(units)),
@@ -56,7 +58,7 @@ export function RoutineEditor({ routine }: { routine?: Routine }) {
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.routines.detail(saved.id), saved);
       void queryClient.invalidateQueries({ queryKey: queryKeys.routines.list });
-      toast.success(routine ? t("Routine saved") : t("Routine created"));
+      toast.success(routine ? t("Plan saved") : t("Plan created"));
       void navigate({ to: "/routines" });
     },
     onError: (error) => applyServerErrors(error, form.setError),
@@ -66,7 +68,7 @@ export function RoutineEditor({ routine }: { routine?: Routine }) {
     mutationFn: () => fittune.deleteRoutine(routine?.id ?? ""),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
-      toast.success(t("Routine deleted"));
+      toast.success(t("Plan deleted"));
       void navigate({ to: "/routines", replace: true });
     },
     onError: () => toast.error(t("Couldn't delete the routine.")),
@@ -74,7 +76,30 @@ export function RoutineEditor({ routine }: { routine?: Routine }) {
 
   return (
     <Form {...form}>
-      {!routine ? <TemplatePicker onPick={(values) => form.reset(values)} /> : null}
+      {!routine ? (
+        <div className="mb-6">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">{t("Build a plan from scratch or start from a template.")}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setTemplatePickerOpen((open) => !open)}
+              aria-expanded={templatePickerOpen}
+            >
+              {templatePickerOpen ? t("Start blank") : t("Start from plan")}
+            </Button>
+          </div>
+          {templatePickerOpen ? (
+            <div className="mt-4">
+              <TemplatePicker onPick={(values) => {
+                form.reset(values);
+                setTemplatePickerOpen(false);
+              }} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <form id="routine-form" onSubmit={form.handleSubmit((values) => save.mutate(values))} className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]" noValidate>
         <div className="grid content-start gap-5 lg:sticky lg:top-8">
           <FormField
@@ -105,7 +130,7 @@ export function RoutineEditor({ routine }: { routine?: Routine }) {
           />
           <div className="hidden gap-2 lg:grid">
             <Button type="submit" size="lg" disabled={save.isPending}>
-              {save.isPending ? t("Saving…") : t("Save routine")}
+              {save.isPending ? t("Saving…") : t("Save plan")}
             </Button>
             {routine ? <DeleteRoutine onConfirm={() => remove.mutate()} /> : null}
           </div>
@@ -132,12 +157,11 @@ export function RoutineEditor({ routine }: { routine?: Routine }) {
           ))}
           <Button type="button" variant="secondary" size="lg" onClick={() => setPickerOpen(true)}>
             <PlusIcon aria-hidden />{" "}{t("Add exercises")}{" "}</Button>
-          <div className="grid gap-2 lg:hidden">
-            <Button type="submit" size="lg" disabled={save.isPending}>
-              {save.isPending ? t("Saving…") : t("Save routine")}
-            </Button>
-            {routine ? <DeleteRoutine onConfirm={() => remove.mutate()} /> : null}
-          </div>
+          {routine ? (
+            <div className="grid lg:hidden">
+              <DeleteRoutine onConfirm={() => remove.mutate()} />
+            </div>
+          ) : null}
         </div>
 
         <ExercisePicker
@@ -146,6 +170,16 @@ export function RoutineEditor({ routine }: { routine?: Routine }) {
           onPick={(picked) => exercises.append(picked.map(newExerciseEntry))}
         />
       </form>
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto flex max-w-2xl gap-2">
+          <Button type="button" variant="secondary" className="flex-1" onClick={() => navigate({ to: "/routines" })}>
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" form="routine-form" size="lg" className="flex-[2]" disabled={save.isPending}>
+            {save.isPending ? t("Saving…") : t("Save plan")}
+          </Button>
+        </div>
+      </div>
     </Form>
   );
 }
@@ -195,15 +229,33 @@ function ExerciseTargets({
     <section className="rounded-2xl border bg-card p-4" aria-label={name}>
       <div className="mb-3 flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate text-lg font-semibold">{name}</p>
-        <Button type="button" variant="ghost" size="icon-sm" disabled={isFirst} onClick={() => onMove(-1)} aria-label={t("Move up")}>
+        <Button type="button" variant="ghost" size="icon-sm" className="hidden sm:inline-flex" disabled={isFirst} onClick={() => onMove(-1)} aria-label={t("Move up")}>
           <ArrowUpIcon className="size-4" aria-hidden />
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" disabled={isLast} onClick={() => onMove(1)} aria-label={t("Move down")}>
+        <Button type="button" variant="ghost" size="icon-sm" className="hidden sm:inline-flex" disabled={isLast} onClick={() => onMove(1)} aria-label={t("Move down")}>
           <ArrowDownIcon className="size-4" aria-hidden />
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" onClick={onRemove} aria-label={t("Remove {name}", { name })}>
+        <Button type="button" variant="ghost" size="icon-sm" className="hidden sm:inline-flex" onClick={onRemove} aria-label={t("Remove {name}", { name })}>
           <Trash2Icon className="size-4" aria-hidden />
         </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-sm" className="sm:hidden" aria-label={t("Exercise options")}>
+              <EllipsisIcon aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem disabled={isFirst} onSelect={() => onMove(-1)}>
+              <ArrowUpIcon aria-hidden />{" "}{t("Move up")}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={isLast} onSelect={() => onMove(1)}>
+              <ArrowDownIcon aria-hidden />{" "}{t("Move down")}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={onRemove}>
+              <Trash2Icon aria-hidden />{" "}{t("Remove")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <FormField
@@ -230,7 +282,7 @@ function ExerciseTargets({
               control={control}
               name={`exercises.${index}.sets.${setIndex}.kind`}
               render={({ field }) => (
-                <FormItem className="w-32 shrink-0">
+                <FormItem className="w-24 shrink-0 sm:w-32">
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger className="h-11" aria-label={t("Set type")}>
@@ -287,7 +339,7 @@ function DeleteRoutine({ onConfirm }: { onConfirm: () => void }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button type="button" variant="ghost" className="text-destructive">
-          <Trash2Icon aria-hidden />{" "}{t("Delete routine")}{" "}</Button>
+          <Trash2Icon aria-hidden />{" "}{t("Delete plan")}{" "}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

@@ -20,7 +20,7 @@ function HistoryPage() {
         eyebrow={t("Every session you've logged")}
         actions={
           <Button asChild variant="secondary" size="sm">
-            <Link to="/routines">{t("Routines")}</Link>
+            <Link to="/routines">{t("Plans")}</Link>
           </Button>
         }
       />

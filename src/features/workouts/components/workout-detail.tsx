@@ -68,6 +68,10 @@ export function WorkoutDetail({ workoutId, justCompleted = false }: { workoutId:
 
 function WorkoutView({ workout, local, justCompleted }: { workout: Viewable; local: DraftWorkout | undefined; justCompleted: boolean }) {
   const preferences = usePreferences();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const hasActive = useWorkoutStore((state) => state.active !== null);
+  const start = useWorkoutStore((state) => state.start);
   const summary = totals(workout);
   const muscles = workedMuscles(workout);
   const completedExercises = workout.exercises.filter((exercise) =>
@@ -76,6 +80,39 @@ function WorkoutView({ workout, local, justCompleted }: { workout: Viewable; loc
   const duration = workout.ended_at
     ? (new Date(workout.ended_at).getTime() - new Date(workout.started_at).getTime()) / 1000
     : null;
+  const createPlan = useMutation({
+    mutationFn: () =>
+      fittune.createRoutine({
+        name: workout.title,
+        notes: workout.notes,
+        exercises: workout.exercises.map((exercise) => ({
+          exercise_id: exercise.exercise_id,
+          rest_seconds: exercise.rest_seconds,
+          notes: exercise.notes,
+          sets: exercise.sets.map(({ kind, reps, weight_kg, duration_seconds, distance_m }) => ({
+            kind,
+            reps,
+            weight_kg,
+            duration_seconds,
+            distance_m,
+          })),
+        })),
+      }),
+    onSuccess: (routine) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
+      toast.success(t("Plan created"));
+      void navigate({ to: "/routines/$routineId", params: { routineId: routine.id } });
+    },
+    onError: () => toast.error(t("Couldn't create the plan.")),
+  });
+  const repeatWorkout = () => {
+    if (hasActive) {
+      toast.error(t("Finish or discard your current workout first."));
+      return;
+    }
+    start(workoutFromPrevious({ ...workout, revision: 0, created_at: "", updated_at: "" }));
+    void navigate({ to: "/workout" });
+  };
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -94,11 +131,28 @@ function WorkoutView({ workout, local, justCompleted }: { workout: Viewable; loc
 
       {justCompleted ? (
         <div className="mb-4 rounded-2xl border border-primary/40 bg-primary/10 p-4">
-          <p className="font-display text-xl font-bold tracking-wide uppercase text-primary-strong">{t("Workout complete")}</p>
-          <p className="text-sm text-muted-foreground">
-            {t("Completed sets: {sets}. Exercises: {exercises}.", { sets: summary.completedSets, exercises: completedExercises })}{" "}
-            {local ? t("Saved on this device and waiting to sync.") : t("Your session is saved.")}
-          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-xl font-bold tracking-wide uppercase text-primary-strong">{t("Workout complete")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("Completed sets: {sets}. Exercises: {exercises}.", { sets: summary.completedSets, exercises: completedExercises })}{" "}
+                {local ? t("Saved on this device and waiting to sync.") : t("Your session is saved.")}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <Button type="button" variant="secondary" size="lg" disabled={!!local} onClick={repeatWorkout}>
+                <RotateCcwIcon aria-hidden />{" "}{t("Repeat")}
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                disabled={!!local || createPlan.isPending}
+                onClick={() => createPlan.mutate()}
+              >
+                <ClipboardPlusIcon aria-hidden />{" "}{createPlan.isPending ? t("Creating…") : t("Create plan")}
+              </Button>
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -207,32 +261,6 @@ function WorkoutActions({ workout, canEdit }: { workout: Viewable; canEdit: bool
     },
   });
 
-  const saveAsRoutine = useMutation({
-    mutationFn: () =>
-      fittune.createRoutine({
-        name: workout.title,
-        notes: null,
-        exercises: workout.exercises.map((exercise) => ({
-          exercise_id: exercise.exercise_id,
-          rest_seconds: exercise.rest_seconds,
-          notes: exercise.notes,
-          sets: exercise.sets.map(({ kind, reps, weight_kg, duration_seconds, distance_m }) => ({
-            kind,
-            reps,
-            weight_kg,
-            duration_seconds,
-            distance_m,
-          })),
-        })),
-      }),
-    onSuccess: (routine) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
-      toast.success(t("Saved as routine"));
-      void navigate({ to: "/routines/$routineId", params: { routineId: routine.id } });
-    },
-    onError: () => toast.error(t("Couldn't save the routine.")),
-  });
-
   const repeat = () => {
     if (hasActive) {
       toast.error(t("Finish or discard your current workout first."));
@@ -255,8 +283,6 @@ function WorkoutActions({ workout, canEdit }: { workout: Viewable; canEdit: bool
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={repeat}>
             <RotateCcwIcon aria-hidden />{" "}{t("Repeat workout")}{" "}</DropdownMenuItem>
-          <DropdownMenuItem disabled={!canEdit || saveAsRoutine.isPending} onSelect={() => saveAsRoutine.mutate()}>
-            <ClipboardPlusIcon aria-hidden />{" "}{t("Save as routine")}{" "}</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" disabled={!canEdit || remove.isPending} onSelect={() => setConfirmDelete(true)}>
             <Trash2Icon aria-hidden />{" "}{t("Delete workout")}{" "}</DropdownMenuItem>

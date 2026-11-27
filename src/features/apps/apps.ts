@@ -43,8 +43,8 @@ export const apps: Record<AppId, AppDefinition> = {
     description: "Training: workouts, routines, progress",
     mobileNav: [
       { to: "/train", label: "Home", icon: HouseIcon, exact: true },
-      { to: "/activity", label: "Activity", icon: ActivityIcon },
       { to: "/workout", label: "Workout", icon: DumbbellIcon },
+      { to: "/routines", label: "Plans", icon: ClipboardListIcon },
       { to: "/progress", label: "Progress", icon: ChartNoAxesColumnIcon },
       { to: "/profile", label: "Profile", icon: UserRoundIcon },
     ],
@@ -65,9 +65,9 @@ export const apps: Record<AppId, AppDefinition> = {
         ],
       },
       {
-        heading: "Plan",
+        heading: "Plans",
         items: [
-          { to: "/routines", label: "Routines", icon: ClipboardListIcon },
+          { to: "/routines", label: "Plans", icon: ClipboardListIcon },
           { to: "/exercises", label: "Exercises", icon: BookOpenIcon },
         ],
       },
