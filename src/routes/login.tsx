@@ -17,7 +17,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { redirect: redirectTo } = Route.useSearch();
   return (
-    <AuthLayout title={t("Welcome back")} subtitle={t("Sign in to continue your training.")}>
+    <AuthLayout title={t("Welcome back")} subtitle={t("Sign in to continue your training")}>
       <LoginForm redirectTo={redirectTo} />
       <p className="mt-8 text-center text-sm text-muted-foreground">
         {t("Got an invite?")}{" "}

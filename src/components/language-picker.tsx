@@ -11,6 +11,8 @@ export function LanguagePicker() {
       <span className="relative">
         {/* Own chevron: the native arrow sits flush against the edge and ignores padding */}
         <select
+          id="language"
+          name="language"
           value={locale}
           onChange={(event) => setLocale(event.target.value as "en" | "pl")}
           className="h-10 min-w-32 appearance-none rounded-lg border border-input bg-background pr-10 pl-3 text-foreground"

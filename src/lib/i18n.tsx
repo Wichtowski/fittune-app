@@ -13,7 +13,8 @@ function initialLocale(): Locale {
 
 let locale: Locale = initialLocale();
 document.documentElement.lang = locale;
-z.config(z.locales[locale]());
+// Zod 4 probes `new Function` to JIT-compile schemas, which a strict CSP (no unsafe-eval) reports as a violation
+z.config({ ...z.locales[locale](), jitless: true });
 
 export function getLocale(): Locale {
   return locale;
@@ -38,7 +39,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     locale = next;
     storage.setItem("fittune-locale", next);
     document.documentElement.lang = next;
-    z.config(z.locales[next]());
+    z.config({ ...z.locales[next](), jitless: true });
     setCurrent(next);
   };
 
