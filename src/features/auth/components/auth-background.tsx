@@ -27,8 +27,14 @@ attribute vec2 a_position;
 void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
 `;
 
+// highp matters: the noise hashing overflows 16-bit mediump floats (used by many GPUs and drivers),
+// which turns the whole field into NaN and leaves the panel blank.
 const FRAGMENT_SHADER = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 uniform vec2 u_resolution;
 uniform float u_time;
 uniform vec3 u_color;

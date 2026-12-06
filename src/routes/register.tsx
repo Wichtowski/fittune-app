@@ -18,7 +18,7 @@ export const Route = createFileRoute("/register")({
 function RegisterPage() {
   const { invite } = Route.useSearch();
   return (
-    <AuthLayout title={t("Join FitTune")} subtitle={t("You need an invite code to create an account.")}>
+    <AuthLayout title={t("Join FitTune")} subtitle={t("You need an invite code to create an account")}>
       <RegisterForm inviteCode={invite} />
       <p className="mt-8 text-center text-sm text-muted-foreground">
         {t("Already have an account?")}{" "}

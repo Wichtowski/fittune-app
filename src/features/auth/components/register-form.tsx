@@ -101,7 +101,7 @@ export function RegisterForm({ inviteCode = "" }: { inviteCode?: string }) {
               <FormControl>
                 <Input type="password" autoComplete="new-password" {...field} />
               </FormControl>
-              <FormDescription>{t("8+ characters with an uppercase letter and a symbol.")}</FormDescription>
+              <FormDescription>{t("8+ characters with an uppercase letter and a symbol")}</FormDescription>
               <FormMessage />
             </FormItem>
           )}

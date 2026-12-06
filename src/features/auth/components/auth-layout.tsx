@@ -13,11 +13,11 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <AuthBackground />
         <Logo className="relative z-10" />
         <div className="relative z-10">
-          <p className="font-display text-4xl leading-[0.95] font-bold tracking-wide whitespace-nowrap uppercase lg:text-5xl xl:text-6xl 2xl:text-7xl">
-            {t("Every rep")} <span className="text-primary-strong">{t("counts.")}</span>
+          <p className="font-display text-4xl leading-[0.95] font-bold tracking-wide text-balance uppercase lg:text-5xl xl:text-6xl 2xl:text-7xl">
+            {t("Every rep")} <span className="text-primary-strong">{t("counts")}</span>
           </p>
           <p className="mt-4 max-w-md text-lg text-muted-foreground">
-            {t("Log sets in seconds at the gym, then dig into volume, records and trends when you are home.")}
+            {t("Log sets in seconds at the gym, then dig into volume, records and trends when you are home")}
           </p>
         </div>
         <div aria-hidden className="absolute -right-24 -bottom-24 size-96 rounded-full bg-primary/15 blur-3xl" />
