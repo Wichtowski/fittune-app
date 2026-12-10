@@ -211,5 +211,5 @@ is switched atomically; the five newest releases are kept for rollback.
 | `deploy-release.yml` | Run manually on a tag: validates it, then runs `deploy-frontend.yml` |
 | `deploy-frontend.yml` | `bun run build` with `VITE_API_BASE_URL` / `VITE_APP_VERSION`, uploads to the VPS and switches `current` |
 
-Secrets: `VITE_API_BASE_URL` (`https://api-fittune.oskarwichtowski.com`), `DEPLOY_HOST`,
+Secrets: `VITE_API_BASE_URL` (`https://api-fittune.oskarwichtowski.com`), `DEPLOY_HOST`, `DEPLOY_PORT` (optional, default 22),
 `DEPLOY_USER`, `DEPLOY_SSH_KEY`. Add the app's origin to the API's `FITTUNE_CORS_ORIGINS`.
