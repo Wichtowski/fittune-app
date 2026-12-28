@@ -54,6 +54,7 @@ export function useSaveActivity() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.friends.home });
     },
   });
 }
@@ -72,6 +73,7 @@ export function useDeleteActivity() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.friends.home });
     },
   });
 }

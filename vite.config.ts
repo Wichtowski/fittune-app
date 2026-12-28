@@ -27,8 +27,8 @@ export default defineConfig({
         scope: "/",
         display: "standalone",
         orientation: "any",
-        theme_color: "#0f1115",
-        background_color: "#0f1115",
+        theme_color: "#0a0a0a",
+        background_color: "#0a0a0a",
         categories: ["health", "fitness", "sports"],
       },
       workbox: {

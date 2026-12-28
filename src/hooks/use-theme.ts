@@ -20,7 +20,7 @@ function systemIsLight() {
 function apply(preference: ThemePreference) {
   const dark = preference === "dark" || (preference === "system" && !systemIsLight());
   document.documentElement.classList.toggle("dark", dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f1115" : "#fafbfc");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a0a0a" : "#ffffff");
 }
 
 export function setThemePreference(preference: ThemePreference) {

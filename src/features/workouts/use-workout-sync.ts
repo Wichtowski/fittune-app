@@ -78,6 +78,7 @@ export function useWorkoutSync() {
         void queryClient.invalidateQueries({ queryKey: queryKeys.workouts.all, refetchType: "active" });
         if (saved.ended_at) {
           void queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.friends.home });
           void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
           void queryClient.invalidateQueries({ queryKey: ["exercises", "history"] });
         }

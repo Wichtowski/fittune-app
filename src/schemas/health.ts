@@ -67,7 +67,8 @@ export const productInputSchema = z
     serving_amount: z.number().min(0.1).max(2000).nullable(),
     serving_name: z.string().trim().max(40).nullable(),
     barcode: z.string().nullable(),
-    source: z.enum(["manual", "off", "ocr", "ai"]),
+    // `ai` read a label photo, `estimate` guessed from the name, brand or a photo without a label
+    source: z.enum(["manual", "off", "ocr", "ai", "estimate"]),
     unit: unitSchema,
   })
   .superRefine((value, ctx) => {
@@ -83,6 +84,19 @@ export const productInputSchema = z
     }
   });
 export type ProductInput = z.infer<typeof productInputSchema>;
+
+/** An AI estimate for the product form; `name` and `brand` are what it read from a photo */
+export const productEstimateSchema = z.object({
+  name: z.string().nullable(),
+  brand: z.string().nullable(),
+  unit: unitSchema,
+  per_100g: nutrientsSchema,
+  serving_amount: z.number().nullable(),
+  serving_name: z.string().nullable(),
+  confidence: z.enum(["low", "medium", "high"]),
+  note: z.string(),
+});
+export type ProductEstimate = z.infer<typeof productEstimateSchema>;
 
 /** An Open Food Facts listing that becomes a FitHealth product once someone confirms it */
 export const candidateSchema = z.object({

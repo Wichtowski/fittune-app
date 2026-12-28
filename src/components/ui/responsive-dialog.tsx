@@ -12,11 +12,36 @@ type ResponsiveDialogProps = {
   description?: string;
   children: React.ReactNode;
   className?: string;
+  /**
+   * Phones get a full screen from the top instead of a bottom sheet. For search screens: a sheet
+   * keeps its input and results low, where the on-screen keyboard covers them
+   */
+  fullScreenOnPhone?: boolean;
 };
 
 /** A bottom sheet on phones (thumb-reachable) and a centred dialog on larger screens. */
-function ResponsiveDialog({ open, onOpenChange, title, description, children, className }: ResponsiveDialogProps) {
+function ResponsiveDialog({ open, onOpenChange, title, description, children, className, fullScreenOnPhone = false }: ResponsiveDialogProps) {
   const isDesktop = useIsDesktop();
+
+  if (!isDesktop && fullScreenOnPhone) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          className={cn(
+            "top-0 left-0 h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 gap-3 overflow-hidden rounded-none border-0 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-none",
+            className,
+          )}
+          closeClassName="top-[calc(env(safe-area-inset-top)+0.75rem)]"
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            {description ? <DialogDescription>{description}</DialogDescription> : null}
+          </DialogHeader>
+          {children}
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   if (isDesktop) {
     return (

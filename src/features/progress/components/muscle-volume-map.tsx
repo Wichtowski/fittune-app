@@ -17,7 +17,7 @@ export function MuscleVolumeMap({ rows }: { rows: readonly MuscleVolume[] }) {
   }
   return (
     <div>
-      <MuscleBody muscles={muscles} label={t("Training volume by muscle")} description={t("Colour shows working sets relative to your most trained muscle in this period. It does not measure recovery.")} className="mx-auto w-full max-w-80" />
+      <MuscleBody muscles={muscles} label={t("Training volume by muscle")} description={t("Shade shows working sets relative to your most trained muscle in this period. It does not measure recovery.")} className="mx-auto w-full max-w-80" />
       <div className="mt-3 flex items-center justify-center gap-2 text-xs text-muted-foreground" aria-label={t("Working sets: fewer to more")}>
         <span>{t("Fewer sets")}</span>
         <span aria-hidden className="size-3 rounded bg-anatomy-muscle" />

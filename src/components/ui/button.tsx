@@ -9,8 +9,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-[0_0_0_1px_oklch(0_0_0/4%)] hover:brightness-105",
-        endurance: "bg-endurance text-endurance-foreground hover:brightness-105",
+        default: "bg-primary text-primary-foreground hover:bg-primary/88",
+        endurance: "bg-endurance text-endurance-foreground hover:bg-endurance/88",
         secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
         outline: "border border-input bg-transparent hover:bg-accent",
         ghost: "hover:bg-accent",

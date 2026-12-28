@@ -25,11 +25,15 @@ export const lookupUserQuery = (username: string) =>
     staleTime: 0,
   });
 
-/** Every friend's shared sessions, or one friend's when `userId` is given */
-export const friendFeedQuery = (userId?: string) =>
+/**
+ * Every friend's shared sessions, one friend's when `userId` is given, or with `home` the Train
+ * home's mix of friends' entries and the user's own
+ */
+export const friendFeedQuery = ({ userId, home = false }: { userId?: string; home?: boolean } = {}) =>
   infiniteQueryOptions({
-    queryKey: userId ? queryKeys.friends.userFeed(userId) : queryKeys.friends.feed,
-    queryFn: ({ pageParam, signal }) => account.getFriendFeed(userId, pageParam, signal),
+    queryKey: (home ? queryKeys.friends.home : userId ? queryKeys.friends.userFeed(userId) : queryKeys.friends.feed) as readonly string[],
+    queryFn: ({ pageParam, signal }) =>
+      home ? account.getHomeFeed(pageParam, signal) : account.getFriendFeed(userId, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });

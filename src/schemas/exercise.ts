@@ -133,3 +133,15 @@ export const exerciseHistorySchema = z.object({
 });
 export type ExerciseHistory = z.infer<typeof exerciseHistorySchema>;
 export type ExerciseSession = ExerciseHistory["sessions"][number];
+
+/** AI-filled exercise details: everything the form asks for except the name and video */
+export const exerciseSuggestionSchema = z.object({
+  tracking: trackingSchema,
+  primary_muscle: muscleSchema,
+  secondary_muscles: z.array(muscleSchema),
+  equipment: equipmentSchema,
+  requires: z.array(equipmentItemSchema),
+  difficulty: difficultySchema,
+  instructions: z.string().nullable(),
+});
+export type ExerciseSuggestion = z.infer<typeof exerciseSuggestionSchema>;

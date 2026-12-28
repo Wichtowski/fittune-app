@@ -55,3 +55,25 @@ it("never switches units underneath existing nutrients", () => {
   expect(screen.getByRole("alert")).toHaveTextContent("Suggestion units differ");
   expect(screen.getByRole("radio", { name: "Per 100 ml" })).toBeChecked();
 });
+
+it("fills the nutrition in with an AI estimate and saves it as an estimate", async () => {
+  const { queryKeys } = await import("@/api/query-keys");
+  const estimate = vi.spyOn(fithealth, "estimateProduct").mockResolvedValue({
+    name: null, brand: null, unit: "g", serving_amount: 60, serving_name: "1 bar", confidence: "medium", note: "Typical protein bar",
+    per_100g: { energy_kcal: 372, protein_g: 33, fat_g: 12, carbs_g: 35, saturated_fat_g: 6, sugars_g: 20, fiber_g: 8, salt_g: 0.5 },
+  });
+  const save = vi.spyOn(fithealth, "createProduct").mockImplementation(async (input) => ({ ...input, id: "00000000-0000-4000-8000-000000000001" }));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.ai, { available: true });
+  render(<QueryClientProvider client={client}><ProductForm initial={{ name: "Protein bar", brand: "Acme" }} onSaved={vi.fn()} onCancel={vi.fn()} /></QueryClientProvider>);
+
+  fireEvent.click(screen.getByRole("button", { name: "Estimate" }));
+  await waitFor(() => expect(screen.getByRole("spinbutton", { name: "Protein (g)" })).toHaveValue(33));
+  expect(estimate).toHaveBeenCalledWith({ name: "Protein bar", brand: "Acme", photo: null });
+  expect(screen.getByRole("status")).toHaveTextContent("Medium confidence");
+  expect(screen.getByRole("spinbutton", { name: "Serving (g)" })).toHaveValue(60);
+
+  fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(save.mock.calls[0]?.[0]).toMatchObject({ source: "estimate", per_100g: { energy_kcal: 372, carbs_g: 35 }, serving_name: "1 bar" });
+});

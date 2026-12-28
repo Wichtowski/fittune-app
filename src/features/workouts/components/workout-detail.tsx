@@ -9,6 +9,7 @@ import { type DraftWorkout, totals, workedMuscles, workoutFromPrevious } from ".
 import { setLabels, summariseSet } from "../previous";
 import { useWorkoutStore } from "../store";
 import { SyncIndicator } from "./sync-indicator";
+import { meQuery } from "@/api/auth";
 import { queryKeys } from "@/api/query-keys";
 import { fittune } from "@/api/fittune";
 import { workoutQuery } from "@/api/workouts";
@@ -68,6 +69,7 @@ export function WorkoutDetail({ workoutId, justCompleted = false }: { workoutId:
 
 function WorkoutView({ workout, local, justCompleted }: { workout: Viewable; local: DraftWorkout | undefined; justCompleted: boolean }) {
   const preferences = usePreferences();
+  const { data: me } = useQuery(meQuery());
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const hasActive = useWorkoutStore((state) => state.active !== null);
@@ -188,7 +190,21 @@ function WorkoutView({ workout, local, justCompleted }: { workout: Viewable; loc
 
       {workout.notes ? <p className="mt-4 rounded-2xl bg-muted/60 p-4 text-sm whitespace-pre-wrap">{workout.notes}</p> : null}
 
-      {workout.ended_at ? <WorkoutPhotos workoutId={workout.id} justCompleted={justCompleted} waitingForSync={!!local} /> : null}
+      {workout.ended_at ? (
+        <WorkoutPhotos
+          workoutId={workout.id}
+          justCompleted={justCompleted}
+          waitingForSync={!!local}
+          overlay={{
+            stats: [
+              { label: t("Duration"), value: formatDuration(duration) },
+              { label: t("Volume"), value: formatVolume(summary.volumeKg, preferences.weightUnit) },
+              { label: t("Sets"), value: String(summary.completedSets) },
+            ],
+            handle: me?.username,
+          }}
+        />
+      ) : null}
 
       <div className="mt-6 grid gap-3">
         {workout.exercises.map((exercise) => {

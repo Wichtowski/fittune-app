@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { extractionSchema, type OcrInput } from "@/schemas/ocr";
 
+import { AI_TIMEOUT_MS } from "./ai";
 import { ApiClient } from "./client";
 import {
   daySchema,
@@ -9,6 +10,7 @@ import {
   entrySchema,
   lookupSchema,
   mealSchema,
+  productEstimateSchema,
   type ProductInput,
   productSchema,
   type ProfileInput,
@@ -33,6 +35,14 @@ class FitHealthClient extends ApiClient {
     this.request("/products", { method: "POST", body: input, schema: productSchema });
   updateProduct = (id: string, input: ProductInput) =>
     this.request(`/products/${id}`, { method: "PUT", body: input, schema: productSchema });
+  /** AI estimate of a product's nutrition from its name, brand or a photo; nothing is saved */
+  estimateProduct = ({ name, brand, photo }: { name: string; brand: string | null; photo: Blob | null }) => {
+    const body = new FormData();
+    if (name.trim()) body.append("name", name.trim());
+    if (brand?.trim()) body.append("brand", brand.trim());
+    if (photo) body.append("file", photo, "product.jpg");
+    return this.request("/products/estimate", { method: "POST", body, schema: productEstimateSchema, timeoutMs: AI_TIMEOUT_MS, trackConnectivity: false });
+  };
 
   ocrCapabilities = (signal?: AbortSignal) => this.request("/ocr/capabilities", { schema: z.object({ ai: z.boolean(), rapid: z.boolean() }), signal, trackConnectivity: false });
   parseLabel = (input: OcrInput, signal?: AbortSignal) => this.request("/ocr/parse", { method: "POST", body: input, schema: extractionSchema, signal, trackConnectivity: false });

@@ -14,7 +14,7 @@ const options: { key: keyof Sharing; label: string; description: string }[] = [
   { key: "activities", label: "Activities", description: "Runs, rides and other sessions: distance and time. Never notes or heart rate." },
   { key: "stats", label: "Stats", description: "Totals and your weekly streak." },
   { key: "personal_records", label: "Personal records", description: "Your best lifts and efforts per exercise." },
-  { key: "photos", label: "Progress photos", description: "Every progress photo in your gallery, without the workout it belongs to." },
+  { key: "photos", label: "Progress photos", description: "Every progress photo in your gallery. When you share workouts too, a workout's photos appear with its stats." },
 ];
 
 /** What friends can see. Each change saves on its own */

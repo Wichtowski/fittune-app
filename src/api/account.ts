@@ -38,6 +38,8 @@ class AccountClient extends ApiClient {
     this.request("/auth/register", { method: "POST", body: input, schema: authResponseSchema, anonymous: true });
   logout = () => this.request("/auth/logout", { method: "POST" });
   getMe = (signal?: AbortSignal) => this.request("/me", { schema: userSchema, signal });
+  getAiCapabilities = (signal?: AbortSignal) =>
+    this.request("/ai/capabilities", { schema: z.object({ available: z.boolean() }), signal, trackConnectivity: false });
   updateProfile = (update: ProfileUpdate) => this.request("/me", { method: "PATCH", body: update, schema: userSchema });
   changePassword = (body: { current_password: string; new_password: string }) =>
     this.request("/me/password", { method: "POST", body });
@@ -71,6 +73,9 @@ class AccountClient extends ApiClient {
       query: { cursor, limit: 20 },
       signal,
     });
+  /** Friends' shared entries and all of the user's own, for the Train home */
+  getHomeFeed = (cursor: string | undefined, signal?: AbortSignal) =>
+    this.request("/friends/feed", { schema: feedPageSchema, query: { cursor, limit: 20, include_self: "true" }, signal });
   getFriend = (userId: string, signal?: AbortSignal) => this.request(`/friends/${userId}`, { schema: friendSchema, signal });
   getFriendOverview = (userId: string, period: Period, tz: string, signal?: AbortSignal) =>
     this.request(`/friends/${userId}/stats/overview`, { schema: overviewSchema, query: { ...period, tz }, signal });

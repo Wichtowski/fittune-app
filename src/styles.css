@@ -8,115 +8,79 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * FitTune visual language: a graphite "gym floor" base with a volt accent for strength
- * training and an ember accent for endurance. Numbers use a condensed display face so
- * training data stays large and legible at arm's length.
+ * FitTune visual language: black and white minimalism. One ink colour on paper (and paper on ink
+ * in the dark theme), greys for structure, and red kept only for destructive actions and errors.
+ * Numbers use a condensed display face so training data stays large and legible at arm's length.
  */
 :root {
-  --background: oklch(0.985 0.003 260);
-  --foreground: oklch(0.2 0.012 260);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --muted: oklch(0.955 0.005 260);
-  --muted-foreground: oklch(0.48 0.015 260);
-  --secondary: oklch(0.93 0.006 260);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.48 0 0);
+  --secondary: oklch(0.955 0 0);
   --secondary-foreground: var(--foreground);
-  --accent: oklch(0.94 0.008 260);
+  --accent: oklch(0.945 0 0);
   --accent-foreground: var(--foreground);
-  --primary: oklch(0.87 0.2 126);
-  --primary-foreground: oklch(0.22 0.05 130);
-  --primary-strong: oklch(0.52 0.14 132);
-  --endurance: oklch(0.7 0.18 42);
-  --endurance-foreground: oklch(0.2 0.05 40);
-  --endurance-strong: oklch(0.56 0.17 40);
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.2 0.012 260 / 10%);
-  --input: oklch(0.2 0.012 260 / 14%);
-  --ring: oklch(0.6 0.16 130);
-  --chart-grid: oklch(0.2 0.012 260 / 8%);
-  --chart-axis: oklch(0.48 0.015 260);
-  /* Data colours validated for CVD separation and contrast on the light card surface. */
-  --chart-strength: #28621a;
-  --chart-endurance: #e46212;
-  /* Muscle load heat scale: red works hardest, green assists. Lightness differs too so the
-     two stay distinguishable with red-green colour blindness */
-  --muscle-load-high: oklch(0.55 0.21 27);
-  --muscle-load-medium: oklch(0.72 0.16 80);
-  --muscle-load-low: oklch(0.84 0.15 150);
-  --anatomy-muscle: oklch(0.8 0.012 260);
-  --radius: 1rem;
+  --primary: oklch(0.145 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --primary-strong: oklch(0.145 0 0);
+  --endurance: oklch(0.42 0 0);
+  --endurance-foreground: oklch(0.985 0 0);
+  --endurance-strong: oklch(0.42 0 0);
+  --destructive: oklch(0.577 0.22 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0 0 0 / 10%);
+  --input: oklch(0 0 0 / 16%);
+  --ring: oklch(0.145 0 0 / 45%);
+  --chart-grid: oklch(0 0 0 / 7%);
+  --chart-axis: oklch(0.48 0 0);
+  /* Two series stay apart by lightness alone */
+  --chart-strength: #0a0a0a;
+  --chart-endurance: #9a9a9a;
+  /* Muscle load as ink density: the hardest working muscles stand out most */
+  --muscle-load-high: oklch(0.145 0 0);
+  --muscle-load-medium: oklch(0.42 0 0);
+  --muscle-load-low: oklch(0.66 0 0);
+  --anatomy-muscle: oklch(0.9 0 0);
+  --radius: 0.625rem;
 }
 
 .dark {
-  --background: oklch(0.16 0.008 260);
-  --foreground: oklch(0.97 0.004 260);
-  --card: oklch(0.205 0.01 260);
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.185 0 0);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.225 0.011 260);
+  --popover: oklch(0.205 0 0);
   --popover-foreground: var(--foreground);
-  --muted: oklch(0.245 0.012 260);
-  --muted-foreground: oklch(0.72 0.014 260);
-  --secondary: oklch(0.27 0.013 260);
+  --muted: oklch(0.235 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --secondary: oklch(0.255 0 0);
   --secondary-foreground: var(--foreground);
-  --accent: oklch(0.29 0.014 260);
+  --accent: oklch(0.28 0 0);
   --accent-foreground: var(--foreground);
-  --primary: oklch(0.9 0.2 126);
-  --primary-foreground: oklch(0.2 0.05 130);
-  --primary-strong: oklch(0.9 0.2 126);
-  --endurance: oklch(0.74 0.17 45);
-  --endurance-foreground: oklch(0.2 0.05 40);
-  --endurance-strong: oklch(0.78 0.15 50);
-  --destructive: oklch(0.66 0.21 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.9 0.2 126 / 60%);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-strong: oklch(0.985 0 0);
+  --endurance: oklch(0.72 0 0);
+  --endurance-foreground: oklch(0.145 0 0);
+  --endurance-strong: oklch(0.78 0 0);
+  --destructive: oklch(0.66 0.2 25);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.985 0 0 / 45%);
   --chart-grid: oklch(1 0 0 / 7%);
-  --chart-axis: oklch(0.68 0.014 260);
-  /* Stepped separately for the dark surface (not an automatic flip). */
-  --chart-strength: #6da730;
-  --chart-endurance: #c03900;
-  --muscle-load-high: oklch(0.6 0.22 25);
-  --muscle-load-medium: oklch(0.8 0.16 80);
-  --muscle-load-low: oklch(0.86 0.16 150);
-  --anatomy-muscle: oklch(0.36 0.012 260);
-}
-
-/* Restore FitTune's accent on tiles nested inside FitHealth */
-[data-app="train"] {
-  --primary: oklch(0.87 0.2 126);
-  --primary-foreground: oklch(0.22 0.05 130);
-  --primary-strong: oklch(0.52 0.14 132);
-  --ring: oklch(0.6 0.16 130);
-}
-
-.dark[data-app="train"],
-.dark [data-app="train"] {
-  --primary: oklch(0.9 0.2 126);
-  --primary-foreground: oklch(0.2 0.05 130);
-  --primary-strong: oklch(0.9 0.2 126);
-  --ring: oklch(0.9 0.2 126 / 60%);
-}
-
-/* FitHealth: the same product in teal. Only the primary and ring tokens change, so every button,
-   active nav item and focus ring follows. `[data-app]` sits on <html> inside the shell and on
-   launcher tiles */
-[data-app="health"] {
-  --primary: oklch(0.8 0.12 185);
-  --primary-foreground: oklch(0.22 0.05 195);
-  --primary-strong: oklch(0.5 0.1 195);
-  --ring: oklch(0.6 0.1 190);
-}
-
-.dark[data-app="health"],
-.dark [data-app="health"] {
-  --primary: oklch(0.82 0.12 185);
-  --primary-foreground: oklch(0.2 0.05 195);
-  --primary-strong: oklch(0.82 0.12 185);
-  --ring: oklch(0.82 0.12 185 / 60%);
+  --chart-axis: oklch(0.68 0 0);
+  --chart-strength: #f5f5f5;
+  --chart-endurance: #7a7a7a;
+  --muscle-load-high: oklch(0.985 0 0);
+  --muscle-load-medium: oklch(0.72 0 0);
+  --muscle-load-low: oklch(0.52 0 0);
+  --anatomy-muscle: oklch(0.3 0 0);
 }
 
 @theme inline {

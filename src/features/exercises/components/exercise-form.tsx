@@ -1,9 +1,12 @@
-import { t } from "@/lib/i18n";
+import { getLocale, t } from "@/lib/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { SparklesIcon } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { aiCapabilitiesQuery } from "@/api/ai";
+import { ApiError } from "@/api/client";
 import { fittune } from "@/api/fittune";
 import { queryKeys } from "@/api/query-keys";
 import { Button } from "@/components/ui/button";
@@ -12,15 +15,16 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { EquipmentChecklist } from "@/features/places/components/equipment-checklist";
+import { useOnlineStatus } from "@/hooks/use-online-status";
 import { applyServerErrors } from "@/lib/form-errors";
 import { difficultyLabels, equipmentLabels, muscleLabels, trackingLabels } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { DIFFICULTIES, EQUIPMENT, MUSCLES, TRACKING } from "@/schemas/common";
-import { type Exercise, type ExerciseInput, type ExerciseInputForm, exerciseInputSchema } from "@/schemas/exercise";
+import { type Exercise, type ExerciseInput, type ExerciseInputForm, exerciseInputSchema, type ExerciseSuggestion } from "@/schemas/exercise";
 
-function defaults(exercise?: Exercise): ExerciseInputForm {
+function defaults(exercise?: Exercise, name = ""): ExerciseInputForm {
   return {
-    name: exercise?.name ?? "",
+    name: exercise?.name ?? name,
     tracking: exercise?.tracking ?? "weight_reps",
     primary_muscle: exercise?.primary_muscle ?? "chest",
     secondary_muscles: exercise?.secondary_muscles ?? [],
@@ -32,13 +36,38 @@ function defaults(exercise?: Exercise): ExerciseInputForm {
   };
 }
 
-/** Create or edit a custom exercise; the same Zod schema validates the form and the request. */
-export function ExerciseForm({ exercise, onDone, catalog = false }: { exercise?: Exercise; catalog?: boolean; onDone: (exercise: Exercise) => void }) {
+/**
+ * Create or edit a custom exercise; the same Zod schema validates the form and the request. With
+ * AI available, the details can be filled in from the name
+ */
+export function ExerciseForm({ exercise, initialName, onDone, catalog = false }: { exercise?: Exercise; initialName?: string; catalog?: boolean; onDone: (exercise: Exercise) => void }) {
   const queryClient = useQueryClient();
+  const online = useOnlineStatus();
+  const ai = useQuery(aiCapabilitiesQuery());
   const form = useForm<ExerciseInputForm, unknown, ExerciseInput>({
     resolver: zodResolver(exerciseInputSchema),
-    defaultValues: defaults(exercise),
+    defaultValues: defaults(exercise, initialName),
   });
+
+  const suggest = useMutation({
+    mutationFn: fittune.suggestExercise,
+    onSuccess: (suggestion: ExerciseSuggestion) => {
+      const options = { shouldDirty: true, shouldValidate: true } as const;
+      form.setValue("tracking", suggestion.tracking, options);
+      form.setValue("primary_muscle", suggestion.primary_muscle, options);
+      form.setValue("secondary_muscles", suggestion.secondary_muscles, options);
+      form.setValue("equipment", suggestion.equipment, options);
+      form.setValue("requires", suggestion.requires, options);
+      form.setValue("difficulty", suggestion.difficulty, options);
+      if (suggestion.instructions) form.setValue("instructions", suggestion.instructions, options);
+      toast.success(t("Filled in with AI. Check the details before saving."));
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.fields?.name) form.setError("name", { message: error.fields.name });
+      else toast.error(error instanceof Error ? error.message : t("AI could not fill in the exercise."));
+    },
+  });
+  const name = useWatch({ control: form.control, name: "name" });
 
   const mutation = useMutation({
     mutationFn: (input: ExerciseInput) => (exercise ? fittune.updateExercise(exercise.id, input) : fittune.createExercise({ ...input, global: catalog })),
@@ -69,6 +98,18 @@ export function ExerciseForm({ exercise, onDone, catalog = false }: { exercise?:
             </FormItem>
           )}
         />
+
+        {ai.data?.available ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!name.trim() || !online || suggest.isPending}
+            onClick={() => suggest.mutate({ name: name.trim(), language: getLocale() })}
+          >
+            <SparklesIcon aria-hidden />
+            {suggest.isPending ? t("Filling in…") : t("Fill in with AI")}
+          </Button>
+        ) : null}
 
         <div className="grid grid-cols-2 gap-3">
           <SelectField control={form.control} name="tracking" label={t("Tracks")} options={TRACKING} labels={trackingLabels} />

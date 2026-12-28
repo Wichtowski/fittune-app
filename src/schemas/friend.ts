@@ -44,6 +44,15 @@ export type UserWithRelationship = z.infer<typeof userWithRelationshipSchema>;
 export const blockedUserSchema = z.object({ user: publicUserSchema, created_at: timestampSchema });
 export type BlockedUser = z.infer<typeof blockedUserSchema>;
 
+/** A shared photo: on its own in the feed, or attached to the workout it belongs to */
+const feedPhotoRefSchema = z.object({
+  id: z.guid(),
+  taken_at: timestampSchema,
+  width: z.number(),
+  height: z.number(),
+});
+export type FeedPhoto = z.infer<typeof feedPhotoRefSchema>;
+
 const feedWorkoutSchema = z.object({
   type: z.literal("workout"),
   user: publicUserSchema,
@@ -57,6 +66,8 @@ const feedWorkoutSchema = z.object({
   total_reps: z.number(),
   volume_kg: z.number(),
   exercise_names: z.array(z.string()),
+  // Absent from APIs that predate attaching photos to feed workouts
+  photos: z.array(feedPhotoRefSchema).default([]),
 });
 
 const feedActivitySchema = z.object({
@@ -71,13 +82,9 @@ const feedActivitySchema = z.object({
   elevation_gain_m: z.number().nullable(),
 });
 
-const feedPhotoSchema = z.object({
+const feedPhotoSchema = feedPhotoRefSchema.extend({
   type: z.literal("photo"),
   user: publicUserSchema,
-  id: z.guid(),
-  taken_at: timestampSchema,
-  width: z.number(),
-  height: z.number(),
 });
 
 export const feedEntrySchema = z.discriminatedUnion("type", [feedWorkoutSchema, feedActivitySchema, feedPhotoSchema]);

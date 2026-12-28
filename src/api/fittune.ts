@@ -1,10 +1,11 @@
 import { z } from "zod";
 
+import { AI_TIMEOUT_MS } from "./ai";
 import { ApiClient, ApiError } from "./client";
 import { reportNoResponse, reportResponse } from "@/lib/connectivity";
 import { type ActivityInput, activitySchema } from "@/schemas/activity";
 import { type ActivityKind, pageSchema } from "@/schemas/common";
-import { exerciseHistorySchema, type ExerciseInput, exerciseSchema } from "@/schemas/exercise";
+import { exerciseHistorySchema, type ExerciseInput, exerciseSchema, exerciseSuggestionSchema } from "@/schemas/exercise";
 import { type ProgressPhoto, progressPhotoSchema } from "@/schemas/photo";
 import { type PlaceInput, placeSchema } from "@/schemas/place";
 import { type RoutineInput, routineSchema } from "@/schemas/routine";
@@ -37,6 +38,15 @@ class FitTuneClient extends ApiClient {
   updateExercise = (id: string, input: ExerciseInput) =>
     this.request(`/exercises/${id}`, { method: "PUT", body: input, schema: exerciseSchema });
   archiveExercise = (id: string) => this.request(`/exercises/${id}`, { method: "DELETE" });
+  /** AI-filled details for the exercise form, from the name; nothing is saved */
+  suggestExercise = ({ name, language }: { name: string; language: "en" | "pl" }) =>
+    this.request("/exercises/suggest", {
+      method: "POST",
+      body: { name, language },
+      schema: exerciseSuggestionSchema,
+      timeoutMs: AI_TIMEOUT_MS,
+      trackConnectivity: false,
+    });
 
   // Routines
   getRoutines = (signal?: AbortSignal) => this.request("/routines", { schema: z.array(routineSchema), signal });

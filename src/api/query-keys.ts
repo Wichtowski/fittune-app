@@ -14,6 +14,8 @@ export const queryKeys = {
     weights: ["health", "weights"] as const,
   },
   me: ["me"] as const,
+  /** Whether the server can make AI suggestions */
+  ai: ["ai", "capabilities"] as const,
   places: ["places"] as const,
   invites: ["invites"] as const,
   exercises: {
@@ -44,6 +46,8 @@ export const queryKeys = {
     list: ["friends", "list"] as const,
     requests: ["friends", "requests"] as const,
     feed: ["friends", "feed"] as const,
+    /** Friends' entries and the user's own, for the Train home; under `feed` so both refresh together */
+    home: ["friends", "feed", "home"] as const,
     blocks: ["friends", "blocks"] as const,
     sharing: ["friends", "sharing"] as const,
     lookup: (username: string) => ["friends", "lookup", username.toLowerCase()] as const,

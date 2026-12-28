@@ -38,7 +38,7 @@ export function MuscleIllustration({ muscle, secondaryMuscles = [], compact = fa
     muscles[group] = { className: regionColors[state], engagement: state };
   }
   return (
-    <MuscleBody muscles={muscles} label={label} description={t("Primary muscles are red. Secondary muscles are green. Other regions are grey.")} compactView={compact ? muscle === "full_body" || muscle === "cardio" ? "front" : focusView[muscle] : undefined} className={className} />
+    <MuscleBody muscles={muscles} label={label} description={t("Primary muscles have the strongest shade. Secondary muscles are mid-grey. Other regions are faint.")} compactView={compact ? muscle === "full_body" || muscle === "cardio" ? "front" : focusView[muscle] : undefined} className={className} />
   );
 }
 

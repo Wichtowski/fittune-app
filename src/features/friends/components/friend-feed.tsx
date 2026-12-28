@@ -1,14 +1,17 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CameraIcon, DumbbellIcon, UsersIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { UsersIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
+import { UserAvatar } from "./user-avatar";
+import { meQuery } from "@/api/auth";
 import { friendFeedQuery } from "@/api/friends";
 import { EmptyState } from "@/components/empty-state";
+import { LoadMore } from "@/components/load-more";
 import { QueryFallback } from "@/components/query-error";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { activityIcons, activityRate } from "@/features/activity/meta";
+import { activityRate } from "@/features/activity/meta";
+import { frameRatio, type OverlayStat, StatsOverlay } from "@/features/progress/components/photo-overlay";
 import { ProgressPhotoImage } from "@/features/progress/components/progress-photo";
 import { usePreferences } from "@/hooks/use-preferences";
 import { formatDay, formatDuration, formatTime } from "@/lib/format";
@@ -16,28 +19,34 @@ import { t } from "@/lib/i18n";
 import { activityLabels } from "@/lib/labels";
 import { formatDistance, formatVolume } from "@/lib/units";
 import type { DistanceUnit, WeightUnit } from "@/schemas/common";
-import { displayName, type FeedEntry } from "@/schemas/friend";
+import { displayName, type FeedEntry, type FeedPhoto } from "@/schemas/friend";
 
-/** Shared sessions and photos of every friend, or only of `userId` on a friend's profile */
+/**
+ * Shared sessions and photos as a feed of posts: every friend's, one friend's on their profile
+ * (`userId`), or the Train home's mix of friends and the user's own (`home`)
+ */
 export function FriendFeed({
   userId,
+  home = false,
   emptyDescription,
   emptyAction,
 }: {
   userId?: string;
+  home?: boolean;
   emptyDescription: string;
   emptyAction?: ReactNode;
 }) {
-  const query = useInfiniteQuery(friendFeedQuery(userId));
+  const query = useInfiniteQuery(friendFeedQuery({ userId, home }));
+  const { data: me } = useQuery(meQuery());
   const { weightUnit, distanceUnit } = usePreferences();
   const entries = query.data?.pages.flatMap((page) => page.items);
 
   if (!entries) {
     return (
       <QueryFallback query={query}>
-        <div className="grid grid-cols-1 gap-2">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
+        <div className="grid grid-cols-1 gap-4">
+          <Skeleton className="h-28" />
+          <Skeleton className="aspect-[5/8] w-full" />
         </div>
       </QueryFallback>
     );
@@ -47,110 +56,167 @@ export function FriendFeed({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-2">
-      <ul className="grid grid-cols-1 gap-2">
+    <div className="grid grid-cols-1 gap-4">
+      <ul className="grid grid-cols-1 gap-4">
         {entries.map((entry) => (
           <li key={`${entry.type}-${entry.id}`}>
-            <FeedEntryCard entry={entry} showUser={!userId} weightUnit={weightUnit} distanceUnit={distanceUnit} />
+            <FeedPost
+              entry={entry}
+              own={entry.user.id === me?.id}
+              linkUser={!userId}
+              weightUnit={weightUnit}
+              distanceUnit={distanceUnit}
+            />
           </li>
         ))}
       </ul>
-      {query.hasNextPage ? (
-        <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-          {query.isFetchingNextPage ? t("Loading…") : t("Load more")}
-        </Button>
-      ) : null}
+      {query.hasNextPage ? <LoadMore key={entries.length} onLoadMore={() => { if (!query.isFetchingNextPage) void query.fetchNextPage(); }} /> : null}
     </div>
   );
 }
 
-function FeedEntryCard({
+function FeedPost({
   entry,
-  showUser,
+  own,
+  linkUser,
   weightUnit,
   distanceUnit,
 }: {
   entry: FeedEntry;
-  showUser: boolean;
+  own: boolean;
+  linkUser: boolean;
   weightUnit: WeightUnit;
   distanceUnit: DistanceUnit;
 }) {
-  const userLink = showUser ? (
+  const at = entry.type === "photo" ? entry.taken_at : entry.started_at;
+  const name = displayName(entry.user);
+  const author = own ? (
+    <span className="block truncate text-sm font-semibold">{t("You")}</span>
+  ) : linkUser ? (
     <Link
       to="/friends/$userId"
       params={{ userId: entry.user.id }}
-      className="block truncate text-sm font-medium text-primary-strong underline-offset-4 hover:underline"
+      className="block truncate text-sm font-semibold underline-offset-4 hover:underline"
     >
-      {displayName(entry.user)}
+      {name}
     </Link>
-  ) : null;
-
-  if (entry.type === "photo") {
-    return (
-      <article className="grid gap-3 rounded-2xl border bg-card p-4">
-        <div className="flex gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <CameraIcon className="size-5" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            {userLink}
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="truncate font-semibold">{t("Progress photo")}</h3>
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {formatDay(entry.taken_at)} · {formatTime(entry.taken_at)}
-              </span>
-            </div>
-          </div>
-        </div>
-        <ProgressPhotoImage
-          id={entry.id}
-          ownerId={entry.user.id}
-          alt={t("Progress photo of {name}", { name: displayName(entry.user) })}
-          className="aspect-[3/4] w-full max-w-72 rounded-xl object-cover"
-        />
-      </article>
-    );
-  }
-
-  const workout = entry.type === "workout";
-  const Icon = workout ? DumbbellIcon : activityIcons[entry.kind];
-  const rate = workout ? null : activityRate(entry.kind, entry.duration_seconds, entry.distance_m, distanceUnit);
+  ) : (
+    <span className="block truncate text-sm font-semibold">{name}</span>
+  );
+  const kind =
+    entry.type === "workout" ? t("Workout") : entry.type === "activity" ? t(activityLabels[entry.kind]) : t("Progress photo");
 
   return (
-    <article className="flex gap-3 rounded-2xl border bg-card p-4">
-      <span
-        className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${workout ? "bg-primary/15 text-primary-strong" : "bg-endurance/15 text-endurance-strong"}`}
-      >
-        <Icon className="size-5" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        {userLink}
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="truncate font-semibold">{entry.title}</h3>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {formatDay(entry.started_at)} · {formatTime(entry.started_at)}
-          </span>
+    <article className="overflow-hidden rounded-xl border bg-card">
+      <header className="flex items-center gap-3 px-4 pt-4">
+        <UserAvatar user={entry.user} className="size-10 text-base" />
+        <div className="min-w-0 flex-1">
+          {author}
+          <p className="truncate text-xs text-muted-foreground">
+            {kind} · {formatDay(at)} · {formatTime(at)}
+          </p>
         </div>
-        {workout ? (
-          <>
-            <p className="mt-0.5 truncate text-sm text-muted-foreground">{entry.exercise_names.join(", ") || t("No exercises")}</p>
-            <p className="mt-2 flex flex-wrap gap-x-4 text-sm font-semibold tabular">
-              <span>{formatDuration(entry.duration_seconds)}</span>
-              <span>{t("Sets: {count}", { count: entry.set_count })}</span>
-              <span>{formatVolume(entry.volume_kg, weightUnit)}</span>
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="mt-0.5 text-sm text-muted-foreground">{t(activityLabels[entry.kind])}</p>
-            <p className="mt-2 flex flex-wrap gap-x-4 text-sm font-semibold tabular">
-              {entry.distance_m ? <span>{formatDistance(entry.distance_m, distanceUnit)}</span> : null}
-              <span>{formatDuration(entry.duration_seconds)}</span>
-              {rate ? <span>{rate}</span> : null}
-            </p>
-          </>
-        )}
-      </div>
+      </header>
+      {entry.type === "photo" ? (
+        <div className="mt-3">
+          <h3 className="sr-only">{t("Progress photo")}</h3>
+          <div style={{ aspectRatio: String(frameRatio(entry.width, entry.height)) }} className="relative bg-muted">
+            <ProgressPhotoImage
+              id={entry.id}
+              ownerId={entry.user.id}
+              size="full"
+              lazy
+              alt={t("Progress photo of {name}", { name })}
+              className="absolute inset-0 size-full object-cover"
+            />
+          </div>
+        </div>
+      ) : entry.type === "workout" ? (
+        <WorkoutPost entry={entry} own={own} weightUnit={weightUnit} />
+      ) : (
+        <>
+          <h3 className="px-4 pt-3 font-semibold">{entry.title}</h3>
+          <StatRow
+            stats={[
+              ...(entry.distance_m ? [{ label: t("Distance"), value: formatDistance(entry.distance_m, distanceUnit) }] : []),
+              { label: t("Duration"), value: formatDuration(entry.duration_seconds) },
+              ...(() => {
+                const rate = activityRate(entry.kind, entry.duration_seconds, entry.distance_m, distanceUnit);
+                return rate ? [{ label: entry.kind === "ride" || entry.kind === "row" ? t("Speed") : t("Pace"), value: rate }] : [];
+              })(),
+            ]}
+          />
+        </>
+      )}
     </article>
+  );
+}
+
+function WorkoutPost({ entry, own, weightUnit }: { entry: Extract<FeedEntry, { type: "workout" }>; own: boolean; weightUnit: WeightUnit }) {
+  const stats: OverlayStat[] = [
+    { label: t("Duration"), value: formatDuration(entry.duration_seconds) },
+    { label: t("Volume"), value: formatVolume(entry.volume_kg, weightUnit) },
+    { label: t("Sets"), value: String(entry.set_count) },
+  ];
+  const title = own ? (
+    <Link to="/workouts/$workoutId" params={{ workoutId: entry.id }} className="underline-offset-4 hover:underline">
+      {entry.title}
+    </Link>
+  ) : (
+    entry.title
+  );
+  return (
+    <>
+      <div className="px-4 pt-3 pb-3">
+        <h3 className="font-semibold">{title}</h3>
+        <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{entry.exercise_names.join(", ") || t("No exercises")}</p>
+      </div>
+      {entry.photos.length ? (
+        <PhotoStack photos={entry.photos} ownerId={entry.user.id} handle={entry.user.username} stats={stats} alt={t("Workout photo of {name}", { name: displayName(entry.user) })} />
+      ) : (
+        <StatRow stats={stats} />
+      )}
+    </>
+  );
+}
+
+/** A workout's photos under its stats; more than one swipe sideways while the stats stay put */
+function PhotoStack({ photos, ownerId, handle, stats, alt }: { photos: FeedPhoto[]; ownerId: string; handle: string; stats: OverlayStat[]; alt: string }) {
+  const [index, setIndex] = useState(0);
+  const first = photos[0]!;
+  return (
+    <StatsOverlay
+      stats={stats}
+      handle={handle}
+      ratio={frameRatio(first.width, first.height)}
+      corner={photos.length > 1 ? <span className="tabular">{index + 1}/{photos.length}</span> : null}
+    >
+      <div
+        className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onScroll={(event) => setIndex(Math.round(event.currentTarget.scrollLeft / Math.max(1, event.currentTarget.clientWidth)))}
+      >
+        {photos.map((photo) => (
+          <div key={photo.id} className="relative h-full w-full shrink-0 snap-center">
+            <ProgressPhotoImage id={photo.id} ownerId={ownerId} size="full" lazy alt={alt} className="absolute inset-0 size-full object-cover" />
+          </div>
+        ))}
+      </div>
+    </StatsOverlay>
+  );
+}
+
+function StatRow({ stats }: { stats: OverlayStat[] }) {
+  return (
+    <dl
+      className="grid border-t text-center"
+      style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
+    >
+      {stats.map((stat) => (
+        <div key={stat.label} className="min-w-0 px-2 py-3">
+          <dt className="truncate text-xs text-muted-foreground">{stat.label}</dt>
+          <dd className="truncate text-lg font-bold tracking-tight tabular">{stat.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
