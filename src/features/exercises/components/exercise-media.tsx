@@ -40,6 +40,8 @@ function photoAlt(name: string, media: readonly ExerciseMedia[], frame: 0 | 1): 
   return paired ? t("{name} {phase} position", { name, phase: frame === 0 ? t("start") : t("finish") }) : name;
 }
 
+// The pictures are requested with CORS (`crossOrigin`), so the service worker sees a real status
+// from the API's origin and can cache them
 function photoUrl(media: readonly ExerciseMedia[], frame: 0 | 1): string | null {
   const photo = media.find((item) => item.kind === "photo" && item.position === frame);
   return photo?.kind === "photo" ? `${API_BASE_URL}${photo.url}` : null;
@@ -69,6 +71,7 @@ export function ExercisePhoto({
           alt={photoAlt(name, media, frame)}
           loading="lazy"
           decoding="async"
+          crossOrigin="anonymous"
           referrerPolicy="no-referrer"
           className="absolute inset-0 size-full object-cover"
           onError={() => setFailedSrc(src)}
@@ -115,6 +118,7 @@ export function ExerciseAnimation({
         src={src}
         alt={t("{name} animated demo", { name })}
         decoding="async"
+        crossOrigin="anonymous"
         referrerPolicy="no-referrer"
         className="absolute inset-0 size-full object-contain"
         onError={() => setFailedSrc(src)}
