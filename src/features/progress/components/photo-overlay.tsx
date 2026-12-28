@@ -101,5 +101,5 @@ export async function cropImage(image: HTMLImageElement, crop: Crop): Promise<Bl
   if (!context) return null;
   context.imageSmoothingQuality = "high";
   context.drawImage(image, x * width - w / 2, y * height - h / 2, w, h, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
 }
