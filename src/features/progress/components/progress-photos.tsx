@@ -10,6 +10,7 @@ import { queryKeys } from "@/api/query-keys";
 import { Button } from "@/components/ui/button";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { t } from "@/lib/i18n";
+import { forgetPhoto } from "@/lib/photo-cache";
 
 export const photoKeys = { all: ["progress-photos"] as const, workout: (id: string) => ["progress-photos", "workout", id] as const };
 
@@ -52,7 +53,8 @@ export function WorkoutPhotos({ workoutId, justCompleted, waitingForSync, overla
   });
   const remove = useMutation({
     mutationFn: fittune.deletePhoto,
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      void forgetPhoto(id);
       void queryClient.invalidateQueries({ queryKey: photoKeys.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.friends.home });
       toast.success(t("Photo deleted"));

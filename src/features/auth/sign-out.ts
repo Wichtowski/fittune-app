@@ -2,6 +2,7 @@ import { useSession } from "./session";
 import { account } from "@/api/account";
 import { queryKeys } from "@/api/query-keys";
 import { useConnectivity } from "@/lib/connectivity";
+import { clearPhotoCache } from "@/lib/photo-cache";
 import { QUERY_CACHE_KEY, queryClient } from "@/lib/query-client";
 import { storage } from "@/lib/storage";
 import { stopOfflineSync } from "@/features/offline/use-offline-sync";
@@ -21,6 +22,7 @@ export function clearLocalSession({ discardWorkouts = false } = {}) {
   void queryClient.cancelQueries();
   queryClient.clear();
   storage.removeItem(QUERY_CACHE_KEY);
+  void clearPhotoCache();
   // Offline mode would keep the next sign-in waiting for a network it is told not to use
   useConnectivity.getState().setManualOffline(false);
 }

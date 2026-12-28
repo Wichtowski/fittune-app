@@ -36,8 +36,19 @@ export default defineConfig({
         globIgnores: ["**/anatomy-viewer-*.js", "**/draco_*.js", "**/ocr/**", "**/nutrition-ocr-*.js", "**/recognize.worker-*.js"],
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,
-        // API responses are cached by TanStack Query (per user), never by the service worker.
-        runtimeCaching: [],
+        // API responses are cached by TanStack Query (per user), never by the service worker. The
+        // exception is exercise pictures: public and unchanging. Private photos are cached by the app
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/exercise-media\/[^/]+\/file$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "fittune.exercise-media",
+              expiration: { maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

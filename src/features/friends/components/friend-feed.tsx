@@ -125,7 +125,6 @@ function FeedPost({
               id={entry.id}
               ownerId={entry.user.id}
               size="full"
-              lazy
               alt={t("Progress photo of {name}", { name })}
               className="absolute inset-0 size-full object-cover"
             />
@@ -197,7 +196,7 @@ function PhotoStack({ photos, ownerId, handle, stats, alt }: { photos: FeedPhoto
       >
         {photos.map((photo) => (
           <div key={photo.id} className="relative h-full w-full shrink-0 snap-center">
-            <ProgressPhotoImage id={photo.id} ownerId={ownerId} size="full" lazy alt={alt} className="absolute inset-0 size-full object-cover" />
+            <ProgressPhotoImage id={photo.id} ownerId={ownerId} size="full" alt={alt} className="absolute inset-0 size-full object-cover" />
           </div>
         ))}
       </div>
