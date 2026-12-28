@@ -10,7 +10,7 @@ export const publicUserSchema = z.object({
 });
 export type PublicUser = z.infer<typeof publicUserSchema>;
 
-/** What a user lets friends see. Everything is private until the user opts in */
+/** What a user lets friends see. Everything is shared until the user turns it off */
 export const sharingSchema = z.object({
   workouts: z.boolean(),
   activities: z.boolean(),

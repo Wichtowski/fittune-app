@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyUpdate, watchForUpdates } from "./updates";
+import { applyUpdate, checkForUpdate, watchForUpdates } from "./updates";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -81,5 +81,30 @@ describe("applyUpdate", () => {
     expect(reload).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("checkForUpdate", () => {
+  const worker = (state: ServiceWorkerState) => Object.assign(new EventTarget(), { state });
+  const registration = (parts: { installing?: unknown; waiting?: unknown }) =>
+    ({ installing: null, waiting: null, update: vi.fn().mockResolvedValue(undefined), ...parts }) as unknown as ServiceWorkerRegistration;
+
+  it("says the app is current when the server has nothing new", async () => {
+    await expect(checkForUpdate(registration({}))).resolves.toBe("current");
+  });
+
+  it("waits for a new version to finish downloading", async () => {
+    const installing = worker("installing");
+    const target = registration({ installing });
+    const result = checkForUpdate(target);
+    await Promise.resolve();
+    installing.state = "installed";
+    Object.assign(target, { installing: null, waiting: installing });
+    installing.dispatchEvent(new Event("statechange"));
+    await expect(result).resolves.toBe("ready");
+  });
+
+  it("fails when the new version could not be installed", async () => {
+    await expect(checkForUpdate(registration({ installing: worker("redundant") }))).rejects.toThrow();
   });
 });

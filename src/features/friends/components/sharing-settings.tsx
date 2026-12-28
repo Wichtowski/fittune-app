@@ -49,7 +49,7 @@ export function SharingSettings() {
 
   return (
     <div className="grid grid-cols-1 gap-3">
-      <p className="text-sm text-muted-foreground">{t("Choose what your friends can see. Nothing is shared until you turn it on.")}</p>
+      <p className="text-sm text-muted-foreground">{t("Choose what your friends can see. Everything is shared until you turn it off.")}</p>
       <div className="grid grid-cols-1 gap-2">
         {options.map((option) => (
           <label

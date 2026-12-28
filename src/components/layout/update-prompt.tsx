@@ -3,7 +3,7 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { applyUpdate, watchForUpdates } from "@/features/pwa/updates";
+import { applyUpdate, useUpdates, watchForUpdates } from "@/features/pwa/updates";
 
 /**
  * Registers the service worker and offers new versions as a toast instead of reloading on
@@ -23,6 +23,10 @@ export function UpdatePrompt() {
   useEffect(() => {
     if (registration) return watchForUpdates(registration);
   }, [registration]);
+
+  useEffect(() => {
+    useUpdates.setState({ registration, activate: updateServiceWorker });
+  }, [registration, updateServiceWorker]);
 
   useEffect(() => {
     if (!needRefresh) return;

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRightIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UsersIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { toast } from "sonner";
 
 import { AccountSecurity } from "./account-security";
 import { ProfileForm } from "./profile-form";
@@ -27,6 +28,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { signOut } from "@/features/auth/sign-out";
+import { applyUpdate, checkForUpdate, useUpdates } from "@/features/pwa/updates";
 import { SharingSettings } from "@/features/friends/components/sharing-settings";
 import { OfflineData } from "@/features/offline/components/offline-data";
 import { SyncIndicator } from "@/features/workouts/components/sync-indicator";
@@ -99,6 +101,7 @@ export function ProfilePage() {
           <SyncIndicator />
           {user ? <p>{t("Member since")}{" "}{formatDate(user.created_at)} · {user.email}</p> : null}
           <p>FitTune {APP_VERSION}</p>
+          <UpdateCheck />
         </Card>
       </div>
     </div>
@@ -111,6 +114,33 @@ function Section({ id, title, children }: { id?: string; title: string; children
       <h2 className="mb-4 font-display text-xl font-bold tracking-wide uppercase">{title}</h2>
       {children}
     </Card>
+  );
+}
+
+/** Looks for a new version on demand. Hidden where there is no service worker to ask */
+function UpdateCheck() {
+  const { registration, activate } = useUpdates();
+  const [state, setState] = useState<"idle" | "checking" | "ready">("idle");
+  if (!registration || !activate) return null;
+
+  const check = async () => {
+    setState("checking");
+    try {
+      const result = await checkForUpdate(registration);
+      if (result === "current") toast.success(t("You have the latest version"));
+      setState(result === "ready" ? "ready" : "idle");
+    } catch {
+      toast.error(t("Couldn't check for updates. Check your connection and try again."));
+      setState("idle");
+    }
+  };
+
+  return state === "ready" ? (
+    <Button className="justify-self-start" onClick={() => applyUpdate(activate)}>{t("Update now")}</Button>
+  ) : (
+    <Button variant="outline" className="justify-self-start" disabled={state === "checking"} onClick={() => void check()}>
+      {state === "checking" ? t("Checking…") : t("Check for updates")}
+    </Button>
   );
 }
 
