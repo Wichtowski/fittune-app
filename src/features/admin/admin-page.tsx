@@ -45,7 +45,6 @@ export function AdminPage() {
           <p className="text-sm">{t("Global model for all users. Only administrators can change it.")}</p>
           <label className="grid gap-2 text-sm">{t("OpenAI model")}<select className="h-10 rounded-md border bg-background px-3" value={model ?? settings.data.ocr_model} disabled={save.isPending} onChange={(event) => setModel(event.target.value)}>{settings.data.models.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
           <p className="text-sm text-muted-foreground">{settings.data.ai_configured ? t("OpenAI is configured") : t("OpenAI is disabled: server API key is missing")}</p>
-          <p className="text-sm text-muted-foreground">{settings.data.server_ocr_configured ? t("Server OCR is configured") : t("Server OCR is disabled")}</p>
           <p className="break-all text-xs text-muted-foreground">{t("Last changed")}: {settings.data.updated_at}{settings.data.updated_by ? ` (${settings.data.updated_by})` : ""}</p>
           <Button disabled={!model || save.isPending} onClick={() => model && save.mutate(model)}>{t("Save model")}</Button>
         </> : null}</QueryFallback>

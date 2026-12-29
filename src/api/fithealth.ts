@@ -44,14 +44,13 @@ class FitHealthClient extends ApiClient {
     return this.request("/products/estimate", { method: "POST", body, schema: productEstimateSchema, timeoutMs: AI_TIMEOUT_MS, trackConnectivity: false });
   };
 
-  ocrCapabilities = (signal?: AbortSignal) => this.request("/ocr/capabilities", { schema: z.object({ ai: z.boolean(), rapid: z.boolean() }), signal, trackConnectivity: false });
+  ocrCapabilities = (signal?: AbortSignal) => this.request("/ocr/capabilities", { schema: z.object({ ai: z.boolean() }), signal, trackConnectivity: false });
   parseLabel = (input: OcrInput, signal?: AbortSignal) => this.request("/ocr/parse", { method: "POST", body: input, schema: extractionSchema, signal, trackConnectivity: false });
-  extractLabel = (engine: "rapid" | "ai", file: Blob, text: string, column?: number, signal?: AbortSignal) => {
+  extractLabel = (file: Blob, text: string, signal?: AbortSignal) => {
     const body = new FormData();
     body.append("file", file, "label.jpg");
     body.append("text", text);
-    if (column !== undefined) body.append("column", String(column));
-    return this.request(`/ocr/${engine}`, { method: "POST", body, schema: extractionSchema, timeoutMs: 30_000, signal, trackConnectivity: false });
+    return this.request("/ocr/ai", { method: "POST", body, schema: extractionSchema, timeoutMs: 30_000, signal, trackConnectivity: false });
   };
 
   // Meals

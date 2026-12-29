@@ -17,10 +17,12 @@ type ResponsiveDialogProps = {
    * keeps its input and results low, where the on-screen keyboard covers them
    */
   fullScreenOnPhone?: boolean;
+  /** Full screen only: leave focus on the dialog, so no input opens the keyboard by itself */
+  keepKeyboardClosed?: boolean;
 };
 
 /** A bottom sheet on phones (thumb-reachable) and a centred dialog on larger screens. */
-function ResponsiveDialog({ open, onOpenChange, title, description, children, className, fullScreenOnPhone = false }: ResponsiveDialogProps) {
+function ResponsiveDialog({ open, onOpenChange, title, description, children, className, fullScreenOnPhone = false, keepKeyboardClosed = false }: ResponsiveDialogProps) {
   const isDesktop = useIsDesktop();
 
   if (!isDesktop && fullScreenOnPhone) {
@@ -32,6 +34,10 @@ function ResponsiveDialog({ open, onOpenChange, title, description, children, cl
             className,
           )}
           closeClassName="top-[calc(env(safe-area-inset-top)+0.75rem)]"
+          onOpenAutoFocus={keepKeyboardClosed ? (event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          } : undefined}
         >
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>

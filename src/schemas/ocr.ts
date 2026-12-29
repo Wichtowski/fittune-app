@@ -21,5 +21,5 @@ export const extractionSchema = z.object({
 export type Extraction = z.infer<typeof extractionSchema>;
 export const ocrSettingsSchema = z.object({
   ocr_model: z.string(), models: z.array(z.string()), updated_by: z.string().nullable(), updated_at: z.string(),
-  ai_configured: z.boolean(), server_ocr_configured: z.boolean(),
+  ai_configured: z.boolean(),
 });

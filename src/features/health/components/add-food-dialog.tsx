@@ -73,7 +73,9 @@ export function AddFoodDialog({ open, onOpenChange, date, meal }: {
     step.kind === "create" ? t("New product") : step.kind === "scan" || step.kind === "looking-up" ? t("Scan barcode") : t("Add to {meal}", { meal: mealName });
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())} title={title}>
+    <ResponsiveDialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())} title={title} fullScreenOnPhone keepKeyboardClosed>
+      {/* Phones show it full screen, so this part scrolls under the title */}
+      <div className="max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto">
       {step.kind === "search" ? (
         <ProductSearch
           query={query}
@@ -100,6 +102,7 @@ export function AddFoodDialog({ open, onOpenChange, date, meal }: {
           onSubmit={(grams) => save.mutate({ product: step.product, grams }, { onSuccess: close })}
         />
       ) : null}
+      </div>
     </ResponsiveDialog>
   );
 }

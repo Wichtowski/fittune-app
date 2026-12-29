@@ -2,6 +2,7 @@ import { CameraOffIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { normalizeBarcode } from "../barcode";
+import { cameraProblem, missingCamera, type Problem } from "./camera";
 import { createDetector } from "./detector";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
@@ -14,45 +15,10 @@ const SCAN_INTERVAL_MS = 250;
  */
 const MAX_FAILED_FRAMES = 3;
 
-/** Why the camera is not scanning, and whether asking again can help */
-type Problem = { message: string; hint?: string; retry?: "allow" | "again" };
-
-/**
- * Camera errors in words a user can act on. A dismissed prompt can be shown again; a site the
- * user blocked cannot, browsers only re-ask once it is allowed in the site settings
- */
-async function cameraProblem(error: unknown): Promise<Problem> {
-  const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return { message: t("No camera found on this device.") };
-  if (name === "NotAllowedError" || name === "SecurityError") {
-    let state: PermissionState | undefined;
-    try {
-      state = (await navigator.permissions?.query({ name: "camera" as PermissionName }))?.state;
-    } catch {
-      // Safari and older browsers cannot query the camera permission
-    }
-    if (state === "denied") {
-      return {
-        message: t("Camera access is blocked for this site."),
-        hint: t("Allow the camera for FitTune in your browser's site settings, then try again."),
-        retry: "again",
-      };
-    }
-    return { message: t("FitTune needs the camera to scan barcodes."), retry: "allow" };
-  }
-  if (name === "NotReadableError") return { message: t("Another app is using the camera. Close it and try again."), retry: "again" };
-  return { message: t("The camera could not start."), retry: "again" };
-}
-
 /** Reads a product barcode with the back camera, stopping the camera as soon as it has one */
 export function BarcodeScanner({ onDetected, onCancel }: { onDetected: (code: string) => void; onCancel: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
-  // Browsers only offer the camera on secure (https or localhost) pages
-  const [problem, setProblem] = useState<Problem | null>(() =>
-    typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia
-      ? { message: t("The camera needs a secure (https) connection, or this browser has no camera access.") }
-      : null,
-  );
+  const [problem, setProblem] = useState<Problem | null>(missingCamera);
   // Each retry starts the camera again, and with it the browser's permission prompt
   const [attempt, setAttempt] = useState(0);
   const detected = useRef(onDetected);
@@ -90,7 +56,7 @@ export function BarcodeScanner({ onDetected, onCancel }: { onDetected: (code: st
         video.current.srcObject = granted;
         await video.current.play();
       } catch (error) {
-        if (!stopped) fail(await cameraProblem(error));
+        if (!stopped) fail(await cameraProblem(error, t("FitTune needs the camera to scan barcodes.")));
         return;
       }
 

@@ -26,7 +26,7 @@ describe("send", () => {
   it("keeps the product draft mounted when an optional OCR service fails", async () => {
     useConnectivity.setState({ deviceOnline: true, manualOffline: false, apiDown: false });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 503 })));
-    await expect(send("/health/ocr/rapid", { trackConnectivity: false })).rejects.toMatchObject({ status: 503 });
+    await expect(send("/health/ocr/ai", { trackConnectivity: false })).rejects.toMatchObject({ status: 503 });
     expect(useConnectivity.getState().apiDown).toBe(false);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Network unavailable")));
     await expect(send("/health/ocr/ai", { trackConnectivity: false })).rejects.toMatchObject({ code: "network_error" });

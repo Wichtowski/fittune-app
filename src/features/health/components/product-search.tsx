@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { PlusIcon, ScanBarcodeIcon, SearchIcon } from "lucide-react";
 
 import { OffAttribution } from "./off-attribution";
@@ -7,6 +8,7 @@ import { productSearchQuery } from "@/api/health";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useIsDesktop } from "@/hooks/use-media-query";
 import { t } from "@/lib/i18n";
 import type { Candidate, Nutrients, Product, Unit } from "@/schemas/health";
 
@@ -21,6 +23,9 @@ function ResultButton({ name, brand, per100g, unit, onClick }: { name: string; b
     </button>
   );
 }
+
+/** Recent products a phone shows before asking for more, so the list never pushes the search away */
+const RECENT_ON_PHONE = 3;
 
 /**
  * Search FitHealth's products and, below them, Open Food Facts listings nobody has confirmed
@@ -38,13 +43,16 @@ export function ProductSearch({ query, onQueryChange, onPick, onPickCandidate, o
   const results = useQuery(productSearchQuery(debounced));
   const products = results.data?.products ?? [];
   const off = results.data?.off ?? [];
+  const isDesktop = useIsDesktop();
+  const [showAll, setShowAll] = useState(false);
+  const limited = !isDesktop && !showAll && !query.trim() && !debounced && products.length > RECENT_ON_PHONE;
 
   return (
     <div className="grid gap-3">
-      <div className="flex gap-2">
+      <div className="sticky top-0 z-10 flex gap-2 bg-popover pb-1">
         <div className="relative flex-1">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" aria-label={t("Search products")} placeholder={t("Search products")} value={query} onChange={(event) => onQueryChange(event.target.value)} className="pl-10" autoFocus />
+          <Input type="search" aria-label={t("Search products")} placeholder={t("Search products")} value={query} onChange={(event) => onQueryChange(event.target.value)} className="pl-10" autoFocus={isDesktop} />
         </div>
         <Button type="button" variant="secondary" size="icon" className="size-12" aria-label={t("Scan barcode")} onClick={onScan}>
           <ScanBarcodeIcon aria-hidden />
@@ -52,12 +60,13 @@ export function ProductSearch({ query, onQueryChange, onPick, onPickCandidate, o
       </div>
       {results.isError ? <p className="text-sm text-destructive">{t("Could not load products. Try again.")}</p> : null}
       <ul className="grid gap-1.5" aria-busy={results.isFetching}>
-        {products.map((product) => (
+        {(limited ? products.slice(0, RECENT_ON_PHONE) : products).map((product) => (
           <li key={product.id}>
             <ResultButton name={product.name} brand={product.brand} per100g={product.per_100g} unit={product.unit} onClick={() => onPick(product)} />
           </li>
         ))}
       </ul>
+      {limited ? <Button type="button" variant="ghost" size="sm" onClick={() => setShowAll(true)}>{t("Show more")}</Button> : null}
       {off.length > 0 ? (
         <section aria-label="Open Food Facts" className="grid gap-1.5">
           <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t("From Open Food Facts")}</h3>

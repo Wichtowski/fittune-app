@@ -225,3 +225,17 @@ it("creates a drink labelled per 100 ml", async () => {
   expect(create.mock.calls[0]?.[0]).toMatchObject({ name: "Kefir", unit: "ml", serving_amount: 400 });
   expect(await screen.findByRole("spinbutton", { name: "Amount (ml)" })).toHaveValue(400);
 });
+
+it("keeps the keyboard closed on a phone and shows three recent products until asked for more", async () => {
+  const recent = ["Skyr", "Banana", "Oats", "Kefir", "Bread"].map((name, index) => ({ ...oats, id: `00000000-0000-4000-8000-00000000001${index}`, name }));
+  vi.spyOn(fithealth, "searchProducts").mockResolvedValue({ products: recent, off: [] });
+  renderDialog();
+
+  expect(await screen.findByRole("button", { name: /Oats/ })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Kefir/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("searchbox", { name: "Search products" })).not.toHaveFocus();
+  expect(screen.getByRole("button", { name: "Scan barcode" })).not.toHaveFocus();
+
+  fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+  expect(screen.getByRole("button", { name: /Bread/ })).toBeInTheDocument();
+});

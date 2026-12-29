@@ -1,11 +1,11 @@
 import { useSession } from "@/features/auth/session";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { LabelScanner } from "../ocr/label-scanner";
 import { OCR_FIELDS, type Extraction, type OcrField } from "@/schemas/ocr";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CameraIcon, SparklesIcon, XIcon } from "lucide-react";
+import { SparklesIcon } from "lucide-react";
 import { type Control, type FieldPath, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -101,14 +101,14 @@ export function ProductForm({ initial, onSaved, onCancel }: { initial: ProductDr
   const token = useSession((state) => state.token);
   const form = useForm<ProductInput>({ resolver: zodResolver(productInputSchema), defaultValues: fromDraft(initial) });
   const [suggestions, setSuggestions] = useState<Partial<Record<OcrField, { value: number; source: SuggestionSource }>>>({});
-  const [scanning, setScanning] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
   const applyLabel = (result: Extraction) => {
-    if (!result.unit) return;
+    if (!result.unit) return false;
     const currentUnit = form.getValues("unit");
     const existing = OCR_FIELDS.some((field) => Number.isFinite(form.getValues(`per_100g.${field}`)));
     if (currentUnit !== result.unit && (existing || form.getFieldState("unit").isDirty)) {
       form.setError("root", { message: t("Suggestion units differ from your form. Choose the matching unit before applying.") });
-      return;
+      return false;
     }
     form.clearErrors("root");
     let applied = false;
@@ -123,8 +123,8 @@ export function ProductForm({ initial, onSaved, onCancel }: { initial: ProductDr
     }
     if (applied) {
       form.setValue("unit", result.unit, { shouldDirty: true });
-      setScanning(false);
     }
+    return applied;
   };
   const applyEstimate = (result: ProductEstimate) => {
     const options = { shouldDirty: true, shouldValidate: true } as const;
@@ -189,8 +189,8 @@ export function ProductForm({ initial, onSaved, onCancel }: { initial: ProductDr
             ))}
           </fieldset>
         )} />
-        <AiEstimate name={name} brand={brand} onEstimate={applyEstimate} />
-        {scanning ? <LabelScanner key={token} onApply={applyLabel} onClose={() => setScanning(false)} /> : <Button type="button" variant="outline" onClick={() => setScanning(true)}>{t("Read nutrition label")}</Button>}
+        <LabelScanner key={token} onApply={applyLabel} onPhoto={setPhoto} />
+        <AiEstimate name={name} brand={brand} photo={photo} onEstimate={applyEstimate} />
         {form.formState.errors.root ? <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p> : null}
         <fieldset className="grid gap-3">
           <legend className="mb-2 text-sm font-medium">{t(`Per 100 ${unit}, as on the label`)}</legend>
@@ -226,17 +226,13 @@ export function ProductForm({ initial, onSaved, onCancel }: { initial: ProductDr
 }
 
 /**
- * Fills the nutrition in with an AI estimate from the name and brand, and a photo of the pack or
- * the food when one is added. Shown only when the server offers AI
+ * Fills the nutrition in with an AI estimate from the name and brand, and the photo above when
+ * there is one. Shown only when the server offers AI
  */
-function AiEstimate({ name, brand, onEstimate }: { name: string; brand: string | null; onEstimate: (estimate: ProductEstimate) => void }) {
+function AiEstimate({ name, brand, photo, onEstimate }: { name: string; brand: string | null; photo: File | null; onEstimate: (estimate: ProductEstimate) => void }) {
   const ai = useQuery(aiCapabilitiesQuery());
   const online = useOnlineStatus();
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [result, setResult] = useState<ProductEstimate | null>(null);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const estimate = useMutation({
     mutationFn: async () => fithealth.estimateProduct({ name, brand, photo: photo ? await shrinkImage(photo) : null }),
     onSuccess: (estimate) => {
@@ -249,42 +245,16 @@ function AiEstimate({ name, brand, onEstimate }: { name: string; brand: string |
     },
   });
   if (!ai.data?.available) return null;
-  const choose = (file?: File) => {
-    if (!file) return;
-    setPhoto(file);
-    setPreview(URL.createObjectURL(file));
-  };
 
   return (
     <section className="grid gap-3 rounded-lg border p-3" aria-label={t("Estimate with AI")}>
       <div>
-        <p className="text-sm font-medium">{t("Estimate with AI")}</p>
-        <p className="text-xs text-muted-foreground">{t("Uses the name and brand, and a photo of the pack or the food if you add one.")}</p>
+        <p className="text-sm font-medium">{t("No label? Estimate with AI")}</p>
+        <p className="text-xs text-muted-foreground">{t("Guesses from the name and brand, and the photo above if you added one.")}</p>
       </div>
-      {preview ? (
-        <div className="flex items-center gap-3">
-          <img src={preview} alt={t("Product photo")} className="size-14 rounded-md object-cover" />
-          <Button type="button" variant="ghost" size="sm" onClick={() => { setPhoto(null); setPreview(null); }} disabled={estimate.isPending}>
-            <XIcon aria-hidden /> {t("Remove photo")}
-          </Button>
-        </div>
-      ) : null}
-      <div className="grid grid-cols-2 gap-2">
-        <input
-          ref={input}
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          aria-label={t("Product photo")}
-          onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ""; }}
-        />
-        <Button type="button" variant="outline" disabled={estimate.isPending} onClick={() => input.current?.click()}>
-          <CameraIcon aria-hidden /> {photo ? t("Change photo") : t("Add photo")}
-        </Button>
-        <Button type="button" disabled={(!name.trim() && !photo) || !online || estimate.isPending} onClick={() => estimate.mutate()}>
-          <SparklesIcon aria-hidden /> {estimate.isPending ? t("Estimating…") : t("Estimate")}
-        </Button>
-      </div>
+      <Button type="button" variant="outline" disabled={(!name.trim() && !photo) || !online || estimate.isPending} onClick={() => estimate.mutate()}>
+        <SparklesIcon aria-hidden /> {estimate.isPending ? t("Estimating…") : t("Estimate")}
+      </Button>
       {result ? (
         <p role="status" className="text-xs text-muted-foreground">
           <span className="font-medium text-foreground">{t(confidenceLabels[result.confidence])}.</span> {result.note} {t("Check the values against the pack before saving.")}

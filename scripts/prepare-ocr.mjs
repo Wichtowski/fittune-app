@@ -5,7 +5,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 const target = new URL("../public/ocr/v6/", import.meta.url);
 await mkdir(target, { recursive: true });
 await copyFile(new URL("../node_modules/tesseract.js/dist/worker.min.js", import.meta.url), new URL("worker.min.js", target));
-for (const name of ["tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js"]) {
+for (const name of ["tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js", "tesseract-core-relaxedsimd-lstm.wasm.js"]) {
   await copyFile(new URL(`../node_modules/tesseract.js-core/${name}`, import.meta.url), new URL(name, target));
 }
 for (const [language, sha] of [
@@ -21,7 +21,7 @@ for (const [language, sha] of [
   if (createHash("sha256").update(bytes).digest("hex") !== sha) throw new Error(`Checksum mismatch for ${language}`);
   await writeFile(file, gzipSync(bytes));
 }
-const names = ["worker.min.js", "tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js", "eng.traineddata.gz", "pol.traineddata.gz"];
+const names = ["worker.min.js", "tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js", "tesseract-core-relaxedsimd-lstm.wasm.js", "eng.traineddata.gz", "pol.traineddata.gz"];
 const size = (await Promise.all(names.map(async (name) => { const bytes = await readFile(new URL(name, target)); return name.endsWith(".gz") ? bytes.length : gzipSync(bytes).length; }))).reduce((a, b) => a + b, 0);
 if (size > 30 * 1024 * 1024) throw new Error("OCR assets exceed the 30 MiB compressed budget");
 console.log(`Lazy OCR assets: ${(size / 1024 / 1024).toFixed(2)} MiB compressed`);
